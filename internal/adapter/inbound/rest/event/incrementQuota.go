@@ -28,8 +28,14 @@ func (h *Handler) IncrementQuota(fctx *fiber.Ctx) error {
 	if err := fctx.BodyParser(&req); err != nil {
 		return err
 	}
+	// quantity <= 0 akan membalik arah perubahan kuota.
+	if req.Quantity <= 0 {
+		return fctx.Status(fiber.StatusBadRequest).JSON(
+			baseEntity.BaseResponse{}.ToResponse("quantity harus lebih dari 0", fiber.StatusBadRequest, nil, nil),
+		)
+	}
 
-	if err := h.Service.Event.IncrementQuota(ctx, id, req.Quantity); err != nil {
+	if err := h.Service.Event.IncrementQuota(ctx, id, req.Quantity, req.Reference); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return fctx.Status(fiber.StatusNotFound).JSON(
 				baseEntity.BaseResponse{}.ToResponse("event tidak ditemukan", fiber.StatusNotFound, nil, nil),

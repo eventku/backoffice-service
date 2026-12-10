@@ -17,6 +17,8 @@ type InternalEventResponse struct {
 	EndDate   time.Time `json:"end_date"`
 	// AuthorID dipakai order-service untuk cek kepemilikan; 0 = tanpa pemilik.
 	AuthorID int64 `json:"author_id"`
+	// QuotaRemaining dipakai order-service untuk rekonsiliasi counter Redis.
+	QuotaRemaining int64 `json:"quota_remaining"`
 }
 
 func ToInternalEventResponse(e entity.Event) InternalEventResponse {
@@ -25,11 +27,12 @@ func ToInternalEventResponse(e entity.Event) InternalEventResponse {
 		authorID = *e.AuthorID
 	}
 	return InternalEventResponse{
-		AuthorID:  authorID,
-		ID:        e.ID,
-		Name:      e.Name,
-		Price:     e.Price,
-		StartDate: e.StartDate,
-		EndDate:   e.EndDate,
+		AuthorID:       authorID,
+		QuotaRemaining: e.QuotaRemaining,
+		ID:             e.ID,
+		Name:           e.Name,
+		Price:          e.Price,
+		StartDate:      e.StartDate,
+		EndDate:        e.EndDate,
 	}
 }

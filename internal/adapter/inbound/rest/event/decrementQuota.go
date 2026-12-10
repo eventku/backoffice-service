@@ -30,8 +30,14 @@ func (h *Handler) DecrementQuota(fctx *fiber.Ctx) error {
 	if err := fctx.BodyParser(&req); err != nil {
 		return err
 	}
+	// quantity <= 0 akan membalik arah perubahan kuota.
+	if req.Quantity <= 0 {
+		return fctx.Status(fiber.StatusBadRequest).JSON(
+			baseEntity.BaseResponse{}.ToResponse("quantity harus lebih dari 0", fiber.StatusBadRequest, nil, nil),
+		)
+	}
 
-	if err := h.Service.Event.DecrementQuota(ctx, id, req.Quantity); err != nil {
+	if err := h.Service.Event.DecrementQuota(ctx, id, req.Quantity, req.Reference); err != nil {
 		if errors.Is(err, repoEvent.ErrInsufficientQuota) {
 			return fctx.Status(fiber.StatusConflict).JSON(
 				baseEntity.BaseResponse{}.ToResponse(err.Error(), fiber.StatusConflict, nil, nil),

@@ -43,7 +43,7 @@ endif
 	echo "  $(MIGRATE_DIR)/$${next}_$(name).up.sql"; \
 	echo "  $(MIGRATE_DIR)/$${next}_$(name).down.sql"
 
-## seed: isi data awal (author, buyer, event contoh + kuota redis)
+## seed: isi data awal (event contoh + kuota redis; pemilik dari SEED_AUTHOR_ID)
 seed:
 	go run ./cmd/seed
 

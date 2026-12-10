@@ -8,8 +8,12 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-func (h *Handler) GetEventForm(fctx *fiber.Ctx) error {
-	ctx := context.WithValue(fctx.Context(), "x-user-id", fctx.Get("x-user-id"))
+// GetEventFormInternal sama seperti GetEventForm, tapi respons tidak dibungkus
+// BaseResponse — dipakai order-service lewat internal API (lihat
+// externals/event client di order-service, yang decode JSON langsung tanpa
+// unwrap "data").
+func (h *Handler) GetEventFormInternal(fctx *fiber.Ctx) error {
+	ctx := context.Background()
 
 	eventID, err := strconv.ParseInt(fctx.Params("id"), 10, 64)
 	if err != nil {
@@ -23,7 +27,5 @@ func (h *Handler) GetEventForm(fctx *fiber.Ctx) error {
 		return err
 	}
 
-	return fctx.Status(fiber.StatusOK).JSON(
-		baseEntity.BaseResponse{}.ToResponse("Event Form Retrieved Successfully", fiber.StatusOK, form, nil),
-	)
+	return fctx.Status(fiber.StatusOK).JSON(form)
 }

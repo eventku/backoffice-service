@@ -6,10 +6,13 @@ import (
 
 type Repository interface {
 	IGetOneById
+	IGetByID
 	IGetAll
 	ICreate
 	ICreateFormFields
 	IGetFormFields
+	IDecrementQuota
+	IIncrementQuota
 }
 
 type event struct {

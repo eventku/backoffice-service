@@ -10,6 +10,10 @@ type EventService interface {
 	IGetListEvent
 	IGetEventForm
 	IGetOneEvent
+	IGetOwnEvent
+	IGetEventInternal
+	IDecrementQuota
+	IIncrementQuota
 }
 
 type service struct {

@@ -1,21 +1,21 @@
-// Command seed mengisi data awal (dev): satu akun author dan beberapa event
-// contoh (gratis + berbayar) sekaligus counter kuota di Redis.
+// Command seed mengisi data awal (dev): beberapa event contoh (gratis +
+// berbayar) sekaligus counter kuota di Redis. Akun dibuat di identity-service.
 //
 // Penggunaan:
 //
 //	go run ./cmd/seed
 //
-// Idempoten: dijalankan berkali-kali aman (author pakai cek email, event
-// dilewati bila namanya sudah ada).
+// Idempoten: dijalankan berkali-kali aman (event dilewati bila namanya sudah ada).
 package main
 
 import (
 	"context"
 	"log"
+	"os"
+	"strconv"
 	"time"
 
 	"go-projects/backoffice-service/internal/service"
-	authorUc "go-projects/backoffice-service/internal/service/entity/author"
 	eventUc "go-projects/backoffice-service/internal/service/entity/event"
 	"go-projects/backoffice-service/pkg"
 	"go-projects/backoffice-service/pkg/di"
@@ -32,7 +32,6 @@ func main() {
 	err = container.Invoke(func(p pkg.Package, svc service.Service) error {
 		ctx := context.Background()
 
-		seedAuthor(ctx, svc)
 		seedEvents(ctx, p, svc)
 
 		log.Println("\nseeder selesai.")
@@ -43,22 +42,14 @@ func main() {
 	}
 }
 
-// seedAuthor membuat akun author untuk login JWT (password di-hash bcrypt).
-func seedAuthor(ctx context.Context, svc service.Service) {
-	const (
-		name  = "Admin Penyelenggara"
-		email = "author@warticket.local"
-		pass  = "password123"
-	)
-	err := svc.Author.Register(ctx, authorUc.RegisterRequest{Name: name, Email: email, Password: pass})
-	switch {
-	case err == nil:
-		log.Printf("author dibuat  : %s / %s", email, pass)
-	case err.Error() == "email sudah terdaftar":
-		log.Printf("author ada     : %s (dilewati)", email)
-	default:
-		log.Fatalf("seed author: %v", err)
+// seedAuthorID: id akun (identity-service) yang menjadi pemilik event contoh.
+func seedAuthorID() int64 {
+	id, err := strconv.ParseInt(os.Getenv("SEED_AUTHOR_ID"), 10, 64)
+	if err != nil || id <= 0 {
+		log.Println("SEED_AUTHOR_ID kosong: event contoh dibuat tanpa pemilik (hanya admin yang melihatnya)")
+		return 0
 	}
+	return id
 }
 
 // seedEvents membuat event contoh lewat service (sekalian set kuota Redis).
@@ -90,7 +81,9 @@ func seedEvents(ctx context.Context, p pkg.Package, svc service.Service) {
 		},
 	}
 
+	authorID := seedAuthorID()
 	for _, ev := range events {
+		ev.AuthorID = authorID
 		var count int64
 		p.DB.Raw(`SELECT count(*) FROM events WHERE name = ?`, ev.Name).Scan(&count)
 		if count > 0 {

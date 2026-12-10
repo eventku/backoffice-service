@@ -28,6 +28,7 @@ func (h *Handler) CreateEvent(fctx *fiber.Ctx) error {
 
 	ucRequest := request.ToUcEntity()
 	ucRequest.FormFields = formFields
+	ucRequest.AuthorID = viewerFrom(fctx).UserID
 
 	if err := h.Service.Event.CreateEvent(ctx, ucRequest); err != nil {
 		return err

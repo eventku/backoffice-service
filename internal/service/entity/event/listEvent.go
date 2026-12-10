@@ -11,6 +11,8 @@ type (
 		Page   int    `query:"page"`
 		Limit  int    `query:"limit"`
 		Search string `query:"search"`
+		// OwnerID membatasi ke event milik akun ini; nil = tanpa batasan.
+		OwnerID *int64 `query:"-"`
 	}
 
 	Event struct {
@@ -35,6 +37,7 @@ type (
 // ToObEntity memetakan filter list ke entity. Search dipakai untuk mencari nama event.
 func (r GetListEventRequest) ToObEntity() entity.Event {
 	return entity.Event{
-		Name: r.Search,
+		Name:     r.Search,
+		AuthorID: r.OwnerID,
 	}
 }

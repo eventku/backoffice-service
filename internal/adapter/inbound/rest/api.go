@@ -12,22 +12,35 @@ func (i Inbound) ApiRoutes(app *fiber.App) {
 		return ctx.SendString("OK LURD")
 	})
 
-	v1Api := app.Group("v1/api")
+	v1Api := app.Group("backoffice/v1")
 
-	// author area
+	// buyer guest event (dipakai frontend untuk browsing sebelum beli tiket
+	// lewat order-service).
+	event := v1Api.Group("events")
+	event.Get("/", i.Event.GetListEvent)
+	event.Get("/:id", i.Event.GetOneEvent)
+
+	// author area. Akun & login ada di identity-service; di sini token hanya
+	// diverifikasi. Semua rute di bawah wajib access token role author/admin dan
+	// dibatasi ke event milik pemanggil.
 	author := v1Api.Group("authors")
-
-	// --- auth publik (tanpa token) ---
-	author.Post("/register", i.Author.Register)
-	author.Post("/login", i.Author.Login)
-	author.Post("/refresh", i.Author.Refresh)
-
-	// --- mulai di sini wajib access token role author/admin ---
-	author.Use(middleware.Auth(token.RoleAuthor, token.RoleAdmin))
+	author.Use(middleware.Auth(i.Package.Token, token.RoleAuthor, token.RoleAdmin))
 
 	authorEvent := author.Group("events")
-	authorEvent.Get("/", i.Event.GetListEvent)
-	authorEvent.Get("/:id", i.Event.GetOneEvent)
+	authorEvent.Get("/", i.Event.GetOwnListEvent)
+	authorEvent.Get("/:id", i.Event.GetOwnEvent)
 	authorEvent.Post("/", i.Event.CreateEvent)
-	authorEvent.Get("/:id/form", i.Event.GetEventForm)
+	authorEvent.Get("/:id/form", i.Event.GetOwnEventForm)
+
+	// service-to-service (order-service), dilindungi shared secret, bukan
+	// JWT author. Lihat internal/adapter/outbound/externals/event di
+	// order-service untuk konsumennya, dan readme.md untuk kontraknya.
+	internalApi := v1Api.Group("internal")
+	internalApi.Use(middleware.InternalOnly())
+
+	internalEvent := internalApi.Group("events")
+	internalEvent.Get("/:id", i.Event.GetEventInternal)
+	internalEvent.Get("/:id/form", i.Event.GetEventFormInternal)
+	internalEvent.Post("/:id/quota/decrement", i.Event.DecrementQuota)
+	internalEvent.Post("/:id/quota/increment", i.Event.IncrementQuota)
 }

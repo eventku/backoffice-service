@@ -15,6 +15,10 @@ func (r event) GetAll(ctx context.Context, orm *gorm.DB, filter entity.Event) ([
 		query = query.Where("name ILIKE ?", "%"+filter.Name+"%")
 	}
 
+	if filter.AuthorID != nil {
+		query = query.Where("author_id = ?", *filter.AuthorID)
+	}
+
 	if err := query.Order("start_date DESC").Find(&events).Error; err != nil {
 		return events, err
 	}

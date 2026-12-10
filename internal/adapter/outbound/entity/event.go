@@ -7,15 +7,17 @@ import (
 
 type Event struct {
 	BaseModel
-	ID          int64     `gorm:"column:id;primaryKey;autoIncrement" json:"id"`
-	Name        string    `gorm:"column:name;not null" json:"name"`
-	Description string    `gorm:"column:description;type:text" json:"description,omitempty"`
-	ImageFile   string    `gorm:"column:image_file" json:"image_file,omitempty"`
-	Price       float64   `gorm:"column:price;not null" json:"price"`
-	Quota       int64     `gorm:"column:quota;not null" json:"quota"`
-	QuotaRemaining int64  `gorm:"column:quota_remaining;not null" json:"quota_remaining"`
-	StartDate   time.Time `gorm:"column:start_date;not null;index" json:"start_date"`
-	EndDate     time.Time `gorm:"column:end_date" json:"end_date"`
+	ID             int64     `gorm:"column:id;primaryKey;autoIncrement" json:"id"`
+	Name           string    `gorm:"column:name;not null" json:"name"`
+	Description    string    `gorm:"column:description;type:text" json:"description,omitempty"`
+	ImageFile      string    `gorm:"column:image_file" json:"image_file,omitempty"`
+	Price          float64   `gorm:"column:price;not null" json:"price"`
+	Quota          int64     `gorm:"column:quota;not null" json:"quota"`
+	QuotaRemaining int64     `gorm:"column:quota_remaining;not null" json:"quota_remaining"`
+	StartDate      time.Time `gorm:"column:start_date;not null;index" json:"start_date"`
+	EndDate        time.Time `gorm:"column:end_date" json:"end_date"`
+	// AuthorID: id akun pemilik di identity-service; nil = belum ada pemilik.
+	AuthorID *int64 `gorm:"column:author_id;index" json:"author_id,omitempty"`
 }
 
 func (Event) TableName() string {

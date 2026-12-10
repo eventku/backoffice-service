@@ -1,0 +1,25 @@
+# Pasang sekali di server:
+#   sudo cp deploy/backoffice-service.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable backoffice-service
+#
+# Ganti User/Group dan path kalau DEPLOY_PATH bukan /opt/backoffice-service.
+[Unit]
+Description=Eventku backoffice-service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=deploy
+Group=deploy
+# .env dibaca dari working directory, lihat config/env.go.
+WorkingDirectory=/opt/backoffice-service/shared
+ExecStart=/opt/backoffice-service/current/app
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

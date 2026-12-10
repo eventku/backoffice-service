@@ -9,8 +9,25 @@ form definitions. Listens on `:8081` by default.
 `order-service` still keeps its own read-only copy of the event repository
 (same `events`/`event_form_fields` tables) for ticket purchase/redeem, and
 its own copy of the JWT-validating middleware — the two services must point
-at the same Postgres database and share `JWT_SECRET` for now. See
-`../docs/PRD.md` §12 for the follow-up needed to split the database properly.
+at the same Postgres database for now. See `../docs/PRD.md` §12 for the
+follow-up needed to split the database properly.
+
+## auth & event ownership
+Accounts, login, refresh and logout live in `identity-service`
+(`/identity/v1/auth/*`). This service only **verifies** its RS256 access tokens:
+`JWT_PUBLIC_KEY_FILE` = identity's `keys/jwt_public.pem`, `JWT_KID` must match.
+
+Every event has an owner (`events.author_id` = account id in identity). Authors
+only see their own events; `admin` sees all. Events created before this change
+have no owner and are visible to admins only until assigned:
+
+```sql
+UPDATE events SET author_id = <account id> WHERE id IN (...);
+```
+
+The old `/backoffice/v1/authors/{register,login,refresh}` endpoints are gone and
+their `user_authors` accounts are not migrated (the table is kept): organizers
+register again in identity-service.
 
 ## how to install
 ```
@@ -25,5 +42,37 @@ go run ./app
 ## migrations / seed
 ```
 make migrate-up
-make seed
+SEED_AUTHOR_ID=<account id> make seed
+```
+
+## deploy (CI/CD)
+`.github/workflows/ci-cd.yml`: every PR/push to `main` runs vet + build + test;
+a push to `main` then builds static linux binaries, uploads them over SSH,
+runs `migrate up`, restarts the systemd unit and checks `/health-check`
+(rolls back to the previous release if it fails). See `deploy/remote-deploy.sh`.
+
+GitHub repo secrets (Settings > Secrets and variables > Actions, or the
+`production` environment):
+
+| secret | value |
+|---|---|
+| `SSH_HOST` | server IP / hostname |
+| `SSH_USER` | deploy user, e.g. `deploy` |
+| `SSH_PORT` | optional, default `22` |
+| `SSH_PRIVATE_KEY` | private key whose public key is in the server's `~/.ssh/authorized_keys` |
+| `SSH_KNOWN_HOSTS` | output of `ssh-keyscan -p <port> <host>`, run from a trusted machine |
+
+Optional repo variables: `DEPLOY_PATH` (default `/opt/backoffice-service`),
+`DEPLOY_GOARCH` (default `amd64`), `HEALTH_URL`
+(default `http://127.0.0.1:8081/health-check`).
+
+One-time server setup (as root, user `deploy`):
+```
+mkdir -p /opt/backoffice-service/shared && chown -R deploy:deploy /opt/backoffice-service
+# fill /opt/backoffice-service/shared/.env from .env.example
+# copy identity-service's PUBLIC key to /opt/backoffice-service/shared/keys/jwt_public.pem;
+# JWT_PUBLIC_KEY_FILE=keys/jwt_public.pem is relative to shared/
+cp deploy/backoffice-service.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable backoffice-service
+echo 'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart backoffice-service' > /etc/sudoers.d/backoffice-service
 ```

@@ -2,7 +2,6 @@ package repository
 
 import (
 	"go-projects/backoffice-service/internal/adapter/outbound/repository/event"
-	"go-projects/backoffice-service/internal/adapter/outbound/repository/userAuthor"
 
 	"go.uber.org/dig"
 )
@@ -10,15 +9,11 @@ import (
 type Repository struct {
 	dig.In
 
-	Event      event.Repository
-	UserAuthor userAuthor.Repository
+	Event event.Repository
 }
 
 func Register(container *dig.Container) error {
 	if err := container.Provide(event.New); err != nil {
-		return err
-	}
-	if err := container.Provide(userAuthor.New); err != nil {
 		return err
 	}
 

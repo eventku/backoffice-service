@@ -136,6 +136,10 @@ func dsn() string {
 
 	q := url.Values{}
 	q.Set("sslmode", sslMode)
+	// Tabel tracking migration diberi nama khusus supaya tidak bentrok dengan
+	// order-service, yang bisa saja jalan di DB yang sama untuk sementara
+	// (lihat readme.md).
+	q.Set("x-migrations-table", "schema_migrations_backoffice_service")
 
 	u := url.URL{
 		Scheme:   "postgres",

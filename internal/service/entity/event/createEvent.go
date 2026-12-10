@@ -18,6 +18,8 @@ type (
 		EndDate     string
 		// FormFields opsional: definisi formulir pendaftaran kustom (§5.3).
 		FormFields []FormFieldInput
+		// AuthorID: pemilik event, diambil dari token; 0 = tanpa pemilik.
+		AuthorID int64
 	}
 
 	// FormFieldInput adalah satu field formulir yang disusun author.
@@ -80,12 +82,18 @@ func (r CreateEventRequest) ToObEntity(parsedStart, parsedEnd time.Time) entity.
 		imageFile = r.ImageFile.Filename
 	}
 
+	var authorID *int64
+	if r.AuthorID > 0 {
+		authorID = &r.AuthorID
+	}
+
 	return entity.Event{
-		Name:        r.Name,
-		Description: r.Description,
-		ImageFile:   imageFile,
-		Price:       r.Price,
-		Quota:       r.Quota,
+		AuthorID:       authorID,
+		Name:           r.Name,
+		Description:    r.Description,
+		ImageFile:      imageFile,
+		Price:          r.Price,
+		Quota:          r.Quota,
 		QuotaRemaining: r.Quota,
 		StartDate:      parsedStart,
 		EndDate:        parsedEnd,
